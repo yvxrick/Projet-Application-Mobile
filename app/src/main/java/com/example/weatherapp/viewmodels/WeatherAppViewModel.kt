@@ -12,13 +12,16 @@ import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 
 class WeatherAppViewModel : ViewModel() {
-    var items: MutableStateFlow<MeteoResponse> = MutableStateFlow<MeteoResponse>(MeteoResponse())
+    private val _location = MutableStateFlow("")
+    val location = _location.asStateFlow()
+    private val _items: MutableStateFlow<MeteoResponse> = MutableStateFlow<MeteoResponse>(MeteoResponse())
+    val items = _items.asStateFlow()
     private val _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
-    suspend fun getWeather(): MeteoResponse {
-        Log.d("myTag", OpenMetoObject.api.getWeather(45.50884, -73.58781).toString())
-        return OpenMetoObject.api.getWeather(45.50884, -73.58781)
+    suspend fun getWeather(latitude: Double = 45.50884, longitude: Double = -73.58781, location: String = "Montréal"): MeteoResponse {
+        _location.value = location
+        return OpenMetoObject.api.getWeather(latitude, longitude)
     }
     fun getTemperatureEmojiDescription(temp: Double): WeatherEmojisDescription {
         return when {
@@ -33,7 +36,7 @@ class WeatherAppViewModel : ViewModel() {
 
     init {
         viewModelScope.launch {
-            items.value = getWeather()
+            _items.value = getWeather()
             _loading.value = false
         }
     }
