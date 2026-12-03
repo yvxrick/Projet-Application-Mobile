@@ -22,7 +22,8 @@ data class GeocodingResults (
     val latitude: Double,
     val longitude: Double,
     val country_code: String,
-    val timezone: String
+    val timezone: String,
+    val admin1: String
 )
 
 object GeocodingObject {
