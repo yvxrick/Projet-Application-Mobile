@@ -1,0 +1,397 @@
+
+package com.example.weatherapp.composables
+
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.example.weatherapp.R
+import com.example.weatherapp.api.MeteoResponse
+import com.example.weatherapp.data.AppTheme
+import com.example.weatherapp.data.WeatherEmojisDescription
+import com.example.weatherapp.viewmodels.WeatherAppViewModel
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+@RequiresApi(Build.VERSION_CODES.O)
+@Composable
+fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navController: NavController) {
+    val locationName by viewModel.location.collectAsStateWithLifecycle()
+    val weatherInfo by viewModel.items.collectAsStateWithLifecycle()
+    val appLoading by viewModel.loading.collectAsStateWithLifecycle()
+    val backgroundImage = when (theme) {
+        AppTheme.DAY -> {R.drawable.background_image_day}
+        AppTheme.AFTERNOON -> {R.drawable.background_image_afternoon}
+        else -> {R.drawable.background_image_night}
+    }
+
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (!appLoading && weatherInfo.current != null && weatherInfo.daily != null) {
+            val tempature = weatherInfo.current!!.temperature_2m
+            val windSpeed = weatherInfo.current!!.wind_speed_10m
+            val apparentTempature = weatherInfo.current!!.apparent_temperature
+            val relativeHumidity = weatherInfo.current!!.relative_humidity_2m
+
+            val emojiTempature =
+                viewModel.getTemperatureEmojiDescription(tempature)
+
+            Scaffold(
+                topBar = { WeatherMainMenuTopBar({}) }
+            ) { pd ->
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .paint(
+                            painter = painterResource(backgroundImage),
+                            contentScale = ContentScale.Crop
+                        ),
+
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    LazyColumn {
+                        items(1) {
+                            Column(
+                                Modifier.fillMaxSize().padding(pd),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                WeatherOverview(
+                                    emojiTempature,
+                                    tempature,
+                                    locationName
+                                )
+
+                                WeatherCurrentInformation(
+                                    relativeHumidity,
+                                    windSpeed,
+                                    apparentTempature
+                                )
+
+                                Spacer(Modifier.height(20.dp))
+
+                                WeatherSevenDayForecast(weatherInfo, onDayClick = {navController.navigate(Screen.WEATHER_DAY.name)}, viewModel = viewModel)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            CircularProgressIndicator()
+        }
+    }
+}
+
+@Composable
+fun WeatherOverview(
+    emojiDescription: WeatherEmojisDescription,
+    tempature: Double,
+    location: String
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            location,
+            fontSize = 22.sp,
+            color = Color.White
+        )
+
+        Spacer(Modifier.height(5.dp))
+
+        Text(
+            emojiDescription.emoji,
+            fontSize = 128.sp,
+            color = Color.White
+        )
+
+        Text(
+            "${tempature.toInt()}°C",
+            Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            fontSize = 48.sp,
+            color = Color.White
+        )
+
+        Text(
+            emojiDescription.description,
+            color = Color.White
+        )
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+@Composable
+fun WeatherSevenDayForecast(
+    weatherInfo: MeteoResponse,
+    viewModel: WeatherAppViewModel,
+    onDayClick: () -> Unit
+) {
+    Column(
+        Modifier
+            .padding(start = 30.dp, end = 30.dp, top = 15.dp, bottom = 15.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(
+                BorderStroke(
+                    2.dp,
+                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f)
+                ),
+                shape = RoundedCornerShape(12.dp)
+            )
+            .background(MaterialTheme.colorScheme.secondary)
+    ) {
+        Text(
+            "7 jours de météo",
+            Modifier
+                .alpha(0.8f)
+                .padding(top = 5.dp, start = 10.dp),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        for (i in 0..6) {
+            val temp_min = weatherInfo.daily!!.temperature_2m_min[i]
+            val temp_max = weatherInfo.daily!!.temperature_2m_max[i]
+            val time = weatherInfo.daily!!.time[i]
+
+            val dayOfWeek =
+                if (i != 0) {
+                    LocalDate.parse(time)
+                        .dayOfWeek
+                        .getDisplayName(TextStyle.FULL, Locale.FRENCH)
+                        .replaceFirstChar { it.uppercase() }
+                } else {
+                    "Aujourd'hui"
+                }
+
+            Row(
+                Modifier
+                    .clickable {
+                        viewModel.setWeatherDayListAndDate(weatherInfo.daily, time, i);
+                        onDayClick();
+                    }
+                    .fillMaxWidth()
+                    .padding(start = 10.dp)
+            ) {
+                Text(
+                    dayOfWeek,
+                    Modifier.weight(2f),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    viewModel.getTemperatureEmojiDescription(temp_min).emoji,
+                    Modifier.weight(1f)
+                )
+
+                Text(
+                    "min: ${temp_min.toInt()}℃",
+                    Modifier.weight(2f),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    "max: ${temp_max.toInt()}℃",
+                    Modifier.weight(2f),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            HorizontalDivider(
+                Modifier.padding(start = 10.dp, end = 15.dp),
+                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f)
+            )
+        }
+    }
+}
+
+@Composable
+fun WeatherCurrentInformation(
+    humidity: Double,
+    windSpeed: Double,
+    apparentTempature: Double
+) {
+    Column(
+        Modifier
+            .padding(start = 30.dp, end = 30.dp, top = 15.dp, bottom = 15.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(
+                BorderStroke(
+                    2.dp,
+                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f)
+                ),
+                shape = RoundedCornerShape(12.dp)
+            )
+            .background(MaterialTheme.colorScheme.secondary)
+    ) {
+        Text(
+            "Maintenant",
+            Modifier
+                .padding(top = 5.dp, start = 10.dp)
+                .alpha(0.8f),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Row(
+            Modifier
+                .background(MaterialTheme.colorScheme.secondary)
+                .padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.humidity_icon),
+                    contentDescription = null,
+                    Modifier.size(32.dp)
+                )
+
+                Text(
+                    "Humidité",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    "${humidity.toInt()}%",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            VerticalDivider(
+                modifier = Modifier
+                    .height(70.dp)
+                    .alpha(0.5f),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.wind_icon),
+                    contentDescription = null,
+                    Modifier.size(32.dp)
+                )
+
+                Text(
+                    "Vent",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    windSpeed.toInt().toString() + "km/h",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            VerticalDivider(
+                modifier = Modifier
+                    .height(70.dp)
+                    .alpha(0.5f),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.feelslike_icon),
+                    contentDescription = null,
+                    Modifier.size(32.dp)
+                )
+
+                Text(
+                    "Ressenti",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    apparentTempature.toInt().toString() + "°C",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun WeatherMainMenuTopBar(onSearchClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondary)
+            .padding(top = 40.dp, end = 10.dp)
+            .height(50.dp)
+    ) {
+        Text(
+            text = "Météo",
+            modifier = Modifier
+                .align(Alignment.Center)
+                .alpha(0.5f),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Card(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .clickable { onSearchClick() }
+                .clip(RoundedCornerShape(16.dp))
+        ) {
+            Text(
+                "🔍︎",
+                fontSize = 32.sp
+            )
+        }
+    }
+}

@@ -14,8 +14,8 @@ interface OpenMeteoAPIService {
 }
 
 data class MeteoResponse (
-    val current: MeteoCurrentItem,
-    val daily: MeteoDailyItem
+    val current: MeteoCurrentItem? = null,
+    val daily: MeteoDailyItem? = null
 )
 
 data class MeteoCurrentItem(
@@ -26,7 +26,8 @@ data class MeteoCurrentItem(
     val wind_speed_10m: Double,
     val wind_direction_10m: Double,
     val is_day: Int,
-    val apparent_temperature: Double
+    val apparent_temperature: Double,
+    val relative_humidity_2m: Double
 )
 
 data class MeteoDailyItem(
@@ -48,7 +49,7 @@ object OpenMetoObject {
     // Informations qu'on souhaite que l'api nous retorune
     val daily = "temperature_2m_max,temperature_2m_min,uv_index_max,sunrise,sunset,moonrise,precipitation_probability_max"
 
-    val current = "temperature_2m,precipitation,rain,wind_speed_10m,wind_direction_10m,is_day,apparent_temperature"
+    val current = "temperature_2m,precipitation,rain,wind_speed_10m,wind_direction_10m,is_day,apparent_temperature,relative_humidity_2m"
     val retrofit = Retrofit.Builder()
         .baseUrl("https://api.open-meteo.com/v1/")
         .client(
