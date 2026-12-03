@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var theme: AppTheme
+            val theme: AppTheme
             val hour = LocalTime.now(ZoneId.of("America/Montreal")).hour
             when (hour) {
                 in 6..14 -> {theme = AppTheme.DAY}
