@@ -15,6 +15,7 @@ enum class WeatherEmojisDescription(
     FROID("☃\uFE0F", "Froid"),
     GEL("🧊", "Gel"),
     CHAUD("🔥", "Chaud"),
+    NORMAL("☁\uFE0F", "Agréable"),
     VENTEUX("💨", "Venteux"),
     BROUILLARD("🌫️", "Brouillard"),
     ARC_EN_CIEL("🌈", "Arc-en-ciel"),
