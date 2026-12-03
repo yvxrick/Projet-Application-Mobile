@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.weatherapp.data.AppTheme
+import com.example.weatherapp.screens.SearchScreen
 import com.example.weatherapp.viewmodels.WeatherAppViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -23,6 +24,9 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel()) {
         }
         composable(route = Screen.WEATHER_DAY.name) {
            WeatherForDay(theme, viewModel = viewModel, onBackClick = {navController.popBackStack()})
+        }
+        composable(route = Screen.SEARCH.name) {
+            SearchScreen(viewModel, navController = navController)
         }
     }
 }

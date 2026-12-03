@@ -79,7 +79,7 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navContro
                 viewModel.getTemperatureEmojiDescription(tempature)
 
             Scaffold(
-                topBar = { WeatherMainMenuTopBar({}) }
+                topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)}) }
             ) { pd ->
                 Column(
                     Modifier

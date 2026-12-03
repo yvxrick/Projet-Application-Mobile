@@ -35,9 +35,9 @@ class WeatherAppViewModel : ViewModel() {
     private val _weatherDayIndex = MutableStateFlow(0)
     val weatherDayIndex = _weatherDayIndex.asStateFlow()
 
-    suspend fun getWeather(latitude: Double = 45.50884, longitude: Double = -73.58781, location: String = "Montréal"): MeteoResponse {
+    suspend fun getWeather(latitude: Double = 45.50884, longitude: Double = -73.58781, location: String = "Montréal") {
         _location.value = location
-        return OpenMetoObject.api.getWeather(latitude, longitude)
+        _items.value =  OpenMetoObject.api.getWeather(latitude, longitude)
     }
 
     fun setWeatherDayListAndDate(weather: MeteoDailyItem, date: String, index: Int) {
@@ -58,7 +58,7 @@ class WeatherAppViewModel : ViewModel() {
 
     init {
         viewModelScope.launch {
-            _items.value = getWeather()
+            getWeather()
             _loading.value = false
         }
     }
