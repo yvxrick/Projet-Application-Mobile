@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
+import com.example.weatherapp.composables.Navigation
 import com.example.weatherapp.composables.WeatherMainScreen
 import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.ui.theme.WeatherAppTheme
@@ -25,8 +26,8 @@ class MainActivity : ComponentActivity() {
                 in 15..17 -> {theme = AppTheme.AFTERNOON}
                 else -> {theme = AppTheme.NIGHT}
             }
-            WeatherAppTheme(colorScheme = theme) {
-                WeatherMainScreen(theme)
+            WeatherAppTheme(colorScheme = AppTheme.DAY) {
+                Navigation(AppTheme.DAY)
             }
         }
     }

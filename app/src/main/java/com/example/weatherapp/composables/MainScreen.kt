@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.example.weatherapp.R
 import com.example.weatherapp.api.MeteoResponse
 import com.example.weatherapp.data.AppTheme
@@ -53,7 +54,7 @@ import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel()) {
+fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navController: NavController) {
     val locationName by viewModel.location.collectAsStateWithLifecycle()
     val weatherInfo by viewModel.items.collectAsStateWithLifecycle()
     val appLoading by viewModel.loading.collectAsStateWithLifecycle()
@@ -85,12 +86,9 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel = viewMode
                         .fillMaxSize()
                         .paint(
                             painter = painterResource(backgroundImage),
-                            contentScale = ContentScale.Crop,
-                            alpha = 0.9f
-                        )
-                        .background(
-                            Color.Black.copy(alpha = 0.6f)
+                            contentScale = ContentScale.Crop
                         ),
+
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -115,7 +113,7 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel = viewMode
 
                                 Spacer(Modifier.height(20.dp))
 
-                                WeatherSevenDayForecast(weatherInfo)
+                                WeatherSevenDayForecast(weatherInfo, onDayClick = {navController.navigate(Screen.WEATHER_DAY.name)}, viewModel = viewModel)
                             }
                         }
                     }
@@ -170,7 +168,8 @@ fun WeatherOverview(
 @Composable
 fun WeatherSevenDayForecast(
     weatherInfo: MeteoResponse,
-    viewModel: WeatherAppViewModel = viewModel()
+    viewModel: WeatherAppViewModel,
+    onDayClick: () -> Unit
 ) {
     Column(
         Modifier
@@ -210,7 +209,10 @@ fun WeatherSevenDayForecast(
 
             Row(
                 Modifier
-                    .clickable {}
+                    .clickable {
+                        viewModel.setWeatherDayListAndDate(weatherInfo.daily, time, i);
+                        onDayClick();
+                    }
                     .fillMaxWidth()
                     .padding(start = 10.dp)
             ) {
