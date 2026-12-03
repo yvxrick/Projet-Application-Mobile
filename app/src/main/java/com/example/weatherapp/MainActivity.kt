@@ -12,6 +12,7 @@ import com.example.weatherapp.composables.WeatherMainScreen
 import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import java.time.LocalTime
+import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.O)
@@ -19,15 +20,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val theme: AppTheme
-            val hour = LocalTime.now().hour
+            var theme: AppTheme
+            val hour = LocalTime.now(ZoneId.of("America/Montreal")).hour
             when (hour) {
                 in 6..14 -> {theme = AppTheme.DAY}
                 in 15..17 -> {theme = AppTheme.AFTERNOON}
                 else -> {theme = AppTheme.NIGHT}
             }
-            WeatherAppTheme(colorScheme = AppTheme.DAY) {
-                Navigation(AppTheme.DAY)
+            WeatherAppTheme(colorScheme = theme) {
+                Navigation(theme)
             }
         }
     }
