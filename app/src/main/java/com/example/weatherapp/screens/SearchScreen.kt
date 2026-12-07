@@ -1,26 +1,40 @@
 package com.example.weatherapp.screens
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -83,21 +97,25 @@ fun TopSearchBar(
     val geocodingUiState = geocodingAppViewModel.uiState.collectAsState().value
 
     Row(
-        Modifier.fillMaxWidth()
+        Modifier
+            .fillMaxWidth()
             .padding(5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Card(
+        // Improved exit button
+        IconButton(
+            onClick = { onExitClick() },
             modifier = Modifier
-                .align(Alignment.CenterVertically)
-                .clickable { onExitClick() }
-                .clip(RoundedCornerShape(16.dp))
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            Text(
-                " X ",
-                fontSize = 32.sp,
-                color = Color.Red
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Exit",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
             )
         }
 
@@ -124,18 +142,15 @@ fun TopSearchBar(
             },
             expanded = false,
             onExpandedChange = { },
-            modifier = Modifier,
+            modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(28.dp),
             colors = SearchBarDefaults.colors(),
             tonalElevation = 4.dp,
             shadowElevation = 4.dp,
             windowInsets = WindowInsets.systemBars,
-            content = {
-
-            }
+            content = {}
         )
     }
-
 }
 
 @Composable
@@ -160,47 +175,117 @@ fun LazyColumnGeocoding(
 fun CardVilles(
     viewModel: WeatherAppViewModel,
     onClick: () -> Unit,
-    ville: GeocodingResults
+    ville: GeocodingResults,
+    isFavorite: Boolean = false,
+    onFavoriteClick: () -> Unit = {}
 ) {
     val coroutine = rememberCoroutineScope()
+
     Card(
-        modifier = Modifier.fillMaxWidth()
-            .padding(3.dp)
-            .clickable{
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .clickable {
                 coroutine.launch {
-                    viewModel.getWeather(ville.latitude, ville.longitude, ville.name)
+                    viewModel.getWeather(
+                        ville.latitude,
+                        ville.longitude,
+                        ville.name
+                    )
                     onClick()
                 }
             },
-        shape = CardDefaults.elevatedShape,
-
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 4.dp
+        )
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column ( ) {
+
+            // City information
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
                 Text(
                     text = ville.name,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Row(
 
+                Spacer(modifier = Modifier.height(5.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
                     Text(
-                        text = ville.admin1 + ", " + ville.country_code,
-                        fontSize = 16.sp
+                        text = listOfNotNull(
+                            ville.admin1?.takeIf { it.isNotBlank() },
+                            ville.country_code?.takeIf { it.isNotBlank() }
+                        ).joinToString(", "),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "View weather forecast",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
+                )
             }
-            Button(
-                onClick = {}
+
+            // Favorite button
+            IconButton(
+                onClick = onFavoriteClick,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        color = if (isFavorite)
+                            MaterialTheme.colorScheme.primaryContainer
+                        else
+                            MaterialTheme.colorScheme.surfaceVariant,
+                        shape = CircleShape
+                    )
             ) {
-                Text("Favoris")
+                Icon(
+                    imageVector = if (isFavorite)
+                        Icons.Default.Star
+                    else
+                        Icons.Default.StarBorder,
+                    contentDescription = if (isFavorite)
+                        "Remove from favorites"
+                    else
+                        "Add to favorites",
+                    tint = if (isFavorite)
+                        Color(0xFFFFB300)
+                    else
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
-
 }
 
