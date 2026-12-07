@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">WeatherApp</string>
+    <string name="bouton_annuler">Bouton_Annuler</string>
+    <string name="card_recherche">Card de recherche\n</string>
 </resources>

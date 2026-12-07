@@ -3,7 +3,9 @@ package com.example.weatherapp.composables
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -15,9 +17,8 @@ import com.example.weatherapp.viewmodels.WeatherAppViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel) {
-    val navController = rememberNavController()
-    databaseViewModel.createUser(
+fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel? = null, navController : NavHostController = rememberNavController()) {
+    databaseViewModel?.createUser(
         User(prenom = "Zack", nom = "Pacquet Junior", profile_pic_path = "")
     )
     NavHost(
