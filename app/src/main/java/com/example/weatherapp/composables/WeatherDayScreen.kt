@@ -23,7 +23,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.weatherapp.R
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 
@@ -49,9 +52,9 @@ fun WeatherForDay(
 
     val backgroundImage = when (theme) {
         AppTheme.DAY -> {
-            com.example.weatherapp.R.drawable.background_image_day}
+            R.drawable.background_image_day}
         AppTheme.AFTERNOON -> {
-            com.example.weatherapp.R.drawable.background_image_afternoon}
+            R.drawable.background_image_afternoon}
         else -> {
             R.drawable.background_image_night}
     }
@@ -82,7 +85,6 @@ fun WeatherForDay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pd)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .paint(
@@ -98,7 +100,12 @@ fun WeatherForDay(
                     .padding(vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBackClick) {
+                IconButton(onClick = onBackClick, colors = IconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    disabledContentColor = Color.White
+                )) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back"
@@ -107,17 +114,18 @@ fun WeatherForDay(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column {
+                Column(Modifier.padding(pd)) {
                     Text(
                         text = "Météo par jour",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
 
                     Text(
                         text = weatherDate,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White.copy(alpha = 0.5f)
                     )
                 }
             }
@@ -126,11 +134,12 @@ fun WeatherForDay(
 
             // Main temperature card
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.fillMaxWidth().shadow(5.dp, shape = RoundedCornerShape(20.dp)),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+                    containerColor = MaterialTheme.colorScheme.secondary
+                ),
+                border = BorderStroke(2.dp, Color.White.copy(alpha = if (theme == AppTheme.NIGHT) 0.5f else 1f))
             ) {
                 Column(
                     modifier = Modifier
@@ -143,7 +152,7 @@ fun WeatherForDay(
                         imageVector = Icons.Default.WbSunny,
                         contentDescription = "Sunny",
                         modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -204,21 +213,23 @@ fun WeatherForDay(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 WeatherInfoCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).shadow(5.dp, shape = RoundedCornerShape(20.dp)),
                     title = "Index UV",
-                    value = uv.toString(),
+                    value = ceil(uv).toInt().toString(),
                     subtitle = uvDescription(uv),
                     icon = Icons.Default.WbSunny,
-                    color = Color(0xFFFFA726)
+                    color = Color(0xFFFFA726),
+                    theme
                 )
 
                 WeatherInfoCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).shadow(5.dp, shape = RoundedCornerShape(20.dp)),
                     title = "Précipitation",
                     value = "${precipitation.roundToInt()}%",
                     subtitle = "Probabilité",
                     icon = Icons.Default.WaterDrop,
-                    color = Color(0xFF42A5F5)
+                    color = Color(0xFF42A5F5),
+                    theme
                 )
             }
 
@@ -233,11 +244,12 @@ fun WeatherForDay(
             Spacer(modifier = Modifier.height(12.dp))
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().shadow(5.dp, shape = RoundedCornerShape(24.dp)),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                    containerColor = MaterialTheme.colorScheme.secondary
+                ),
+                border = BorderStroke(2.dp, Color.White.copy(alpha = if (theme == AppTheme.NIGHT) 0.5f else 1f))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp)
@@ -366,14 +378,16 @@ fun WeatherInfoCard(
     value: String,
     subtitle: String,
     icon: ImageVector,
-    color: Color
+    color: Color,
+    theme: AppTheme
 ) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+            containerColor = MaterialTheme.colorScheme.secondary
+        ),
+        border = BorderStroke(2.dp, Color.White.copy(alpha = if (theme == AppTheme.NIGHT) 0.5f else 1f))
     ) {
         Column(
             modifier = Modifier

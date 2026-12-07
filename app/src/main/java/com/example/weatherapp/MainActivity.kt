@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
                 in 15..17 -> {theme = AppTheme.AFTERNOON}
                 else -> {theme = AppTheme.NIGHT}
             }
-            WeatherAppTheme(colorScheme = theme) {
-                Navigation(theme)
+            WeatherAppTheme(colorScheme = AppTheme.NIGHT) {
+                Navigation(AppTheme.NIGHT)
             }
         }
     }

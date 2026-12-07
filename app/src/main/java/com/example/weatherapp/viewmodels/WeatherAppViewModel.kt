@@ -49,7 +49,7 @@ class WeatherAppViewModel : ViewModel() {
         return when {
             temp <= -10 -> WeatherEmojisDescription.GEL
             temp <= 0 -> WeatherEmojisDescription.FROID
-            temp <= 10 -> WeatherEmojisDescription.FROID
+            temp <= 10 -> WeatherEmojisDescription.NORMAL
             temp <= 20 -> WeatherEmojisDescription.PARTIELLEMENT_NUAGEUX
             temp <= 30 -> WeatherEmojisDescription.CHAUD
             else -> WeatherEmojisDescription.ENSOLEILLE
