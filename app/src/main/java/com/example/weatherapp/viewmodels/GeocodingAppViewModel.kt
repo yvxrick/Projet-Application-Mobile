@@ -40,14 +40,6 @@ class GeocodingAppViewModel : ViewModel() {
 
     }
 
-    fun isEtendu(etendu: Boolean) {
-        _uiState.update { stateActuel ->
-            stateActuel.copy(
-                etendu = etendu
-            )
-        }
-    }
-
     suspend fun get(name: String): GeocodingResponse {
         val resp = GeocodingObject.api.getGeoPosFromName(name, 3)
         return resp

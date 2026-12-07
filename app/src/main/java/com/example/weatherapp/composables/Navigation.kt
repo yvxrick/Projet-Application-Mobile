@@ -17,9 +17,6 @@ import com.example.weatherapp.viewmodels.WeatherAppViewModel
 @Composable
 fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel) {
     val navController = rememberNavController()
-    databaseViewModel.createUser(
-        User(prenom = "Zack", nom = "Pacquet Junior", profile_pic_path = "")
-    )
     NavHost(
         startDestination = Screen.MAIN_MENU.name,
         navController = navController
@@ -31,7 +28,7 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), da
            WeatherForDay(theme, viewModel = viewModel, onBackClick = {navController.popBackStack()})
         }
         composable(route = Screen.SEARCH.name) {
-            SearchScreen(viewModel, navController = navController)
+            SearchScreen(viewModel, navController = navController, databaseViewModel = databaseViewModel)
         }
     }
 }

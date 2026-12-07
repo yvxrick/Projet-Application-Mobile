@@ -7,7 +7,7 @@ import com.example.weatherapp.api.GeocodingResults
 @Entity(tableName = "WeatherFavorites")
 data class WeatherFavorites (
     @PrimaryKey(autoGenerate = true)
-    val id: Int,
+    val id: Int = 0,
     val userID: Int,
     val geocoding: GeocodingResults
 )
