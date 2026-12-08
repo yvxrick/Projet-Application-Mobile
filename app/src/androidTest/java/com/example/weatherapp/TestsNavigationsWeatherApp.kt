@@ -66,6 +66,6 @@ class TestsNavigationsWeatherApp {
         weatherNavHost_clicSurRecherche_naviguerVersSearch()
         val card = composeTestRule.activity.getString(R.string.card_recherche)
     }
-    */ 
+    */
 
 }

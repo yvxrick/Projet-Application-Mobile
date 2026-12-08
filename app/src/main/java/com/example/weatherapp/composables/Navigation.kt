@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.models.User
+import com.example.weatherapp.screens.FavorisScreen
 import com.example.weatherapp.screens.SearchScreen
 import com.example.weatherapp.viewmodels.DatabaseViewModel
 import com.example.weatherapp.viewmodels.WeatherAppViewModel
@@ -34,6 +35,9 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), da
         composable(route = Screen.SEARCH.name) {
             SearchScreen(viewModel, navController = navController)
         }
+        composable(route = Screen.FAVORIS.name) {
+            FavorisScreen(viewModel = viewModel, navController = navController, databaseViewModel = databaseViewModel)
+        }
     }
 }
 
@@ -48,5 +52,5 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), da
 
 
 enum class Screen {
-    MAIN_MENU, WEATHER_DAY, SEARCH
+    MAIN_MENU, WEATHER_DAY, SEARCH, FAVORIS
 }

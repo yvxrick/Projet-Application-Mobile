@@ -24,7 +24,7 @@ class GeocodingAppViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(GeocodingUiState())
     val uiState: StateFlow<GeocodingUiState> = _uiState.asStateFlow()
 
-    suspend fun rechercher(villeRechercher: String) {
+    suspend fun rechercher(villeRechercher: String, nbRecherches: Int = 3) {
         _loading.value = true
         _uiState.update { stateActuel ->
             stateActuel.copy(
@@ -33,11 +33,9 @@ class GeocodingAppViewModel : ViewModel() {
         }
 
         items.update {
-            get(uiState.value.strRechercher)
+            get(uiState.value.strRechercher, nbRecherches)
         }
         _loading.value = false
-
-
     }
 
     fun isEtendu(etendu: Boolean) {
@@ -48,8 +46,8 @@ class GeocodingAppViewModel : ViewModel() {
         }
     }
 
-    suspend fun get(name: String): GeocodingResponse {
-        val resp = GeocodingObject.api.getGeoPosFromName(name, 3)
+    suspend fun get(name: String, nbRecherches: Int): GeocodingResponse {
+        val resp = GeocodingObject.api.getGeoPosFromName(name, nbRecherches)
         return resp
     }
 }

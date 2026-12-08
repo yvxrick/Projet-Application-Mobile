@@ -80,7 +80,8 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navContro
                 viewModel.getTemperatureEmojiDescription(tempature)
 
             Scaffold(
-                topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)}) }
+                topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)},
+                    { navController.navigate(Screen.FAVORIS.name)}) }
             ) { pd ->
                 Column(
                     Modifier
@@ -365,7 +366,7 @@ fun WeatherCurrentInformation(
 }
 
 @Composable
-fun WeatherMainMenuTopBar(onSearchClick: () -> Unit) {
+fun WeatherMainMenuTopBar(onSearchClick: () -> Unit, onFavorisClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -382,6 +383,18 @@ fun WeatherMainMenuTopBar(onSearchClick: () -> Unit) {
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface
         )
+
+        Card(
+            modifier = Modifier
+                .testTag("favoris_button")
+                .clickable { onFavorisClick() }
+                .clip(RoundedCornerShape(16.dp))
+        ) {
+            Text(
+                "❤\uFE0F",
+                fontSize = 32.sp
+            )
+        }
 
         Card(
             modifier = Modifier
