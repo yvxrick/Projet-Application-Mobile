@@ -38,6 +38,7 @@ class GeocodingAppViewModel : ViewModel() {
         _loading.value = false
     }
 
+
     fun isEtendu(etendu: Boolean) {
         _uiState.update { stateActuel ->
             stateActuel.copy(

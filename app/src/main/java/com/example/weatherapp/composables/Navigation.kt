@@ -18,10 +18,12 @@ import com.example.weatherapp.viewmodels.WeatherAppViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel? = null, navController : NavHostController = rememberNavController()) {
-    databaseViewModel?.createUser(
+fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel, navController : NavHostController = rememberNavController()) {
+    databaseViewModel.createUser(
         User(prenom = "Zack", nom = "Pacquet Junior", profile_pic_path = "")
     )
+    val navController = rememberNavController()
+
     NavHost(
         startDestination = Screen.MAIN_MENU.name,
         navController = navController
@@ -33,7 +35,7 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), da
            WeatherForDay(theme, viewModel = viewModel, onBackClick = {navController.popBackStack()})
         }
         composable(route = Screen.SEARCH.name) {
-            SearchScreen(viewModel, navController = navController)
+            SearchScreen(viewModel, navController = navController, databaseViewModel = databaseViewModel)
         }
         composable(route = Screen.FAVORIS.name) {
             FavorisScreen(viewModel = viewModel, navController = navController, databaseViewModel = databaseViewModel)
