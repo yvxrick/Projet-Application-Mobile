@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
@@ -57,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
@@ -114,65 +117,76 @@ fun TopSearchBar(
     onExitClick: () -> Unit
 ) {
     val coroutine = rememberCoroutineScope()
-    val geocodingUiState = geocodingAppViewModel.uiState.collectAsState().value
+    val geocodingUiState =
+        geocodingAppViewModel.uiState.collectAsState().value
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Improved exit button
-        IconButton(
-            onClick = { onExitClick() },
+    val controllerKeyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+
+    Column(Modifier.padding(top = 30.dp)) {
+        Row(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Exit",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
+
+            // Back button
+            IconButton(
+                onClick = onExitClick,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            // Search bar
+            SearchBar(
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        query = geocodingUiState.strRechercher,
+                        onQueryChange = { nouvelleRecherche ->
+                            coroutine.launch {
+                                geocodingAppViewModel.rechercher(
+                                    nouvelleRecherche, 4
+                                )
+                            }
+                        },
+                        onSearch = { recherche ->
+                            coroutine.launch {
+                                geocodingAppViewModel.rechercher(recherche, 4)
+                                controllerKeyboard?.hide()
+                                focus.clearFocus()
+                            }
+                        },
+                        expanded = false,
+                        onExpandedChange = {},
+                        placeholder = {
+                            Text("Entrez une ville")
+                        }
+                    )
+                },
+                expanded = false,
+                onExpandedChange = {},
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = SearchBarDefaults.colors(),
+                tonalElevation = 4.dp,
+                shadowElevation = 4.dp,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                content = {}
             )
         }
-        val controllerKeyboard = LocalSoftwareKeyboardController.current
-        val focus = LocalFocusManager.current
-        SearchBar(
-            inputField = {
-                SearchBarDefaults.InputField(
-                    query = geocodingUiState.strRechercher,
-                    onQueryChange = { nouvelleRecherche ->
-                        coroutine.launch {
-                            geocodingAppViewModel.rechercher(nouvelleRecherche, 4)
-                        }
-                    },
-                    onSearch = { stringDeRecherche ->
-                        coroutine.launch {
-                            geocodingAppViewModel.rechercher(stringDeRecherche, 4)
-                            controllerKeyboard?.hide() // cache le keyboard
-                            focus.clearFocus() // enleve le focus de la barre de recherche
-                        }
-                    },
-                    expanded = false,
-                    onExpandedChange = { },
-                    placeholder = {
-                        Text("Entrez une ville")
-                    }
-                )
-            },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            colors = SearchBarDefaults.colors(),
-            tonalElevation = 4.dp,
-            shadowElevation = 4.dp,
-            windowInsets = WindowInsets.systemBars,
-            content = {}
-        )
     }
 }
 

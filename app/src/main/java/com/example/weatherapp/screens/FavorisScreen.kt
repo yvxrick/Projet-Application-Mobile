@@ -71,7 +71,7 @@ fun FavorisScreen(
     val favoris = databaseViewModel?.getVillesFavoritesUser(1)?.collectAsStateWithLifecycle(initialValue = emptyList())
     Scaffold(
         topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)},
-            { navController.navigate(Screen.FAVORIS.name)}) }
+            { navController.navigate(Screen.FAVORIS.name)}, renderBackButton = true, {navController.popBackStack()}) }
     ) { innerPadding ->
         LazyGridFavoris(viewModel, villesFavorites = favoris?.value ?: emptyList(), databaseViewModel, onClick, windowSize, Modifier.padding(innerPadding))
     }
@@ -87,7 +87,7 @@ fun LazyGridFavoris(
     modifier: Modifier
 ) {
     LazyVerticalGrid(
-        columns = if (windowSize.widthSizeClass > WindowWidthSizeClass.Medium) GridCells.Fixed(2) else GridCells.Fixed(1)
+        columns = if (windowSize.widthSizeClass > WindowWidthSizeClass.Medium && villesFavorites?.count() != 0) GridCells.Fixed(2) else GridCells.Fixed(1)
         ,
         modifier = modifier
             .fillMaxSize()
@@ -96,15 +96,19 @@ fun LazyGridFavoris(
     ) {
         if (villesFavorites?.count() == 0) {
             item {
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    text = "Vous n'avez aucune villes favorites.",
-                    fontSize = 20.sp
-                )
-                Text(
-                    text = "Veuillez en ajouter dans l'écran de recherche.",
-                    fontSize = 10.sp
-                )
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+
+
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        text = "Vous n'avez aucune villes favorites.",
+                        fontSize = 20.sp
+                    )
+                    Text(
+                        text = "Veuillez en ajouter dans l'écran de recherche.",
+                        fontSize = 10.sp
+                    )
+                }
             }
         }
         else {
@@ -151,7 +155,7 @@ fun CardVilleFavorite(
             },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.secondary
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 4.dp

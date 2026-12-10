@@ -1,4 +1,3 @@
-
 package com.example.weatherapp.composables
 
 import android.os.Build
@@ -18,11 +17,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -55,14 +62,26 @@ import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navController: NavController) {
+fun WeatherMainScreen(
+    theme: AppTheme,
+    viewModel: WeatherAppViewModel,
+    navController: NavController
+) {
     val locationName by viewModel.location.collectAsStateWithLifecycle()
     val weatherInfo by viewModel.items.collectAsStateWithLifecycle()
     val appLoading by viewModel.loading.collectAsStateWithLifecycle()
     val backgroundImage = when (theme) {
-        AppTheme.DAY -> {R.drawable.background_image_day}
-        AppTheme.AFTERNOON -> {R.drawable.background_image_afternoon}
-        else -> {R.drawable.background_image_night}
+        AppTheme.DAY -> {
+            R.drawable.background_image_day
+        }
+
+        AppTheme.AFTERNOON -> {
+            R.drawable.background_image_afternoon
+        }
+
+        else -> {
+            R.drawable.background_image_night
+        }
     }
 
     Column(
@@ -80,8 +99,13 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navContro
                 viewModel.getTemperatureEmojiDescription(tempature)
 
             Scaffold(
-                topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)},
-                    { navController.navigate(Screen.FAVORIS.name)}) }
+                topBar = {
+                    WeatherMainMenuTopBar(
+                        { navController.navigate(Screen.SEARCH.name) },
+                        { navController.navigate(Screen.FAVORIS.name) },
+                        renderBackButton = false,
+                        { navController.popBackStack() })
+                }
             ) { pd ->
                 Column(
                     Modifier
@@ -97,7 +121,9 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navContro
                     LazyColumn {
                         items(1) {
                             Column(
-                                Modifier.fillMaxSize().padding(pd),
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(pd),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -115,7 +141,11 @@ fun WeatherMainScreen(theme: AppTheme, viewModel: WeatherAppViewModel, navContro
 
                                 Spacer(Modifier.height(20.dp))
 
-                                WeatherSevenDayForecast(weatherInfo, onDayClick = {navController.navigate(Screen.WEATHER_DAY.name)}, viewModel = viewModel)
+                                WeatherSevenDayForecast(
+                                    weatherInfo,
+                                    onDayClick = { navController.navigate(Screen.WEATHER_DAY.name) },
+                                    viewModel = viewModel
+                                )
                             }
                         }
                     }
@@ -366,7 +396,12 @@ fun WeatherCurrentInformation(
 }
 
 @Composable
-fun WeatherMainMenuTopBar(onSearchClick: () -> Unit, onFavorisClick: () -> Unit) {
+fun WeatherMainMenuTopBar(
+    onSearchClick: () -> Unit,
+    onFavorisClick: () -> Unit,
+    renderBackButton: Boolean,
+    onBackClick: () -> Unit
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -374,6 +409,26 @@ fun WeatherMainMenuTopBar(onSearchClick: () -> Unit, onFavorisClick: () -> Unit)
             .padding(top = 40.dp, end = 10.dp)
             .height(50.dp)
     ) {
+        if (renderBackButton) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+            ) {
+                IconButton(
+                    onClick = onBackClick, colors = IconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White,
+                        disabledContainerColor = Color.White,
+                        disabledContentColor = Color.White
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back"
+                    )
+                }
+            }
+        }
         Text(
             text = "Météo",
             modifier = Modifier
@@ -388,29 +443,40 @@ fun WeatherMainMenuTopBar(onSearchClick: () -> Unit, onFavorisClick: () -> Unit)
             modifier = Modifier
                 .align(Alignment.CenterEnd)
         ) {
-            Card(
-                modifier = Modifier
-                    .testTag("favoris_button")
-                    .clickable { onFavorisClick() }
-                    .clip(RoundedCornerShape(16.dp))
+            IconButton(
+                onClick = { onFavorisClick() },
+                Modifier.testTag("favoris_button"),
+                colors = IconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    disabledContentColor = Color.White
+                )
             ) {
-                Text(
-                    "❤\uFE0F",
-                    fontSize = 32.sp
+
+                Icon(
+                    imageVector = Icons.Default.Favorite,
+                    contentDescription = null
                 )
             }
 
-            Card(
-                modifier = Modifier
-                    .testTag("search_button")
-                    .clickable { onSearchClick() }
-                    .clip(RoundedCornerShape(16.dp))
+            IconButton(
+                onClick = { onSearchClick() },
+                Modifier.testTag("search_button"),
+                colors = IconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    disabledContentColor = Color.White
+                )
             ) {
-                Text(
-                    "🔍︎",
-                    fontSize = 32.sp
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null
+
                 )
             }
         }
+
     }
 }

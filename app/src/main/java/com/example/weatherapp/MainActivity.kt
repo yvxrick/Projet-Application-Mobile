@@ -40,14 +40,13 @@ class MainActivity : ComponentActivity() {
             factory
         )[DatabaseViewModel::class.java]
 
-        val theme: AppTheme
+        var theme: AppTheme
         val hour = LocalTime.now(ZoneId.of("America/Montreal")).hour
         when (hour) {
             in 6..14 -> {theme = AppTheme.DAY}
             in 15..17 -> {theme = AppTheme.AFTERNOON}
             else -> {theme = AppTheme.NIGHT}
         }
-
         setContent {
             val windowsSize = calculateWindowSizeClass(this)
 
