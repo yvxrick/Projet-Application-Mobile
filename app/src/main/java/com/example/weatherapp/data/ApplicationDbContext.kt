@@ -19,6 +19,12 @@ interface UserDao {
     @Query("SELECT * FROM user WHERE id = :id")
     fun getUser(id: Int): Flow<User>
 
+    @Query("SELECT COUNT(*) FROM user")
+    fun getNumberOfUserAccounts(): Flow<Int?>
+
+    @Query("SELECT MAX(id) FROM user")
+    fun getLatestUserID(): Flow<Int?>
+
     @Insert
     suspend fun addUser(user: User)
 

@@ -71,7 +71,8 @@ fun FavorisScreen(
     val favoris = databaseViewModel?.getVillesFavoritesUser(1)?.collectAsStateWithLifecycle(initialValue = emptyList())
     Scaffold(
         topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)},
-            { navController.navigate(Screen.FAVORIS.name)}, renderBackButton = true, {navController.popBackStack()}) }
+            { navController.navigate(Screen.FAVORIS.name)}, renderBackButton = true, {navController.popBackStack()}, {navController.navigate(
+                Screen.PROFILE.name)}) }
     ) { innerPadding ->
         LazyGridFavoris(viewModel, villesFavorites = favoris?.value ?: emptyList(), databaseViewModel, onClick, windowSize, Modifier.padding(innerPadding))
     }
