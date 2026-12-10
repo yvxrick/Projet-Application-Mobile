@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -34,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -65,7 +69,8 @@ import java.util.Locale
 fun WeatherMainScreen(
     theme: AppTheme,
     viewModel: WeatherAppViewModel,
-    navController: NavController
+    navController: NavController,
+    windowSize: WindowSizeClass
 ) {
     val locationName by viewModel.location.collectAsStateWithLifecycle()
     val weatherInfo by viewModel.items.collectAsStateWithLifecycle()
@@ -127,17 +132,52 @@ fun WeatherMainScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                WeatherOverview(
-                                    emojiTempature,
-                                    tempature,
-                                    locationName
-                                )
+                                if (windowSize.widthSizeClass == WindowWidthSizeClass.Expanded) {
+                                    Spacer(modifier = Modifier.testTag("oui_Expended"))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.weight(1f),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            WeatherOverview(
+                                                emojiTempature,
+                                                tempature,
+                                                locationName,
+                                                true
+                                            )
+                                        }
 
-                                WeatherCurrentInformation(
-                                    relativeHumidity,
-                                    windSpeed,
-                                    apparentTempature
-                                )
+                                        Box(
+                                            modifier = Modifier.weight(1f),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            WeatherCurrentInformation(
+                                                relativeHumidity,
+                                                windSpeed,
+                                                apparentTempature,
+                                                true
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.testTag("non_Expended"))
+                                    WeatherOverview(
+                                        emojiTempature,
+                                        tempature,
+                                        locationName,
+                                        false
+                                    )
+
+                                    WeatherCurrentInformation(
+                                        relativeHumidity,
+                                        windSpeed,
+                                        apparentTempature,
+                                        false
+                                    )
+                                }
 
                                 Spacer(Modifier.height(20.dp))
 
@@ -161,9 +201,15 @@ fun WeatherMainScreen(
 fun WeatherOverview(
     emojiDescription: WeatherEmojisDescription,
     tempature: Double,
-    location: String
+    location: String,
+    isExpended: Boolean
 ) {
+    var dp = 0.dp
+    if (isExpended) {
+        dp = 30.dp
+    }
     Column(
+        modifier = Modifier.padding(dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -284,7 +330,8 @@ fun WeatherSevenDayForecast(
 fun WeatherCurrentInformation(
     humidity: Double,
     windSpeed: Double,
-    apparentTempature: Double
+    apparentTempature: Double,
+    isExpended: Boolean
 ) {
     Column(
         Modifier
@@ -299,97 +346,197 @@ fun WeatherCurrentInformation(
             )
             .background(MaterialTheme.colorScheme.secondary)
     ) {
-        Text(
-            "Maintenant",
-            Modifier
-                .padding(top = 5.dp, start = 10.dp)
-                .alpha(0.8f),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Row(
-            Modifier
-                .background(MaterialTheme.colorScheme.secondary)
-                .padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        if (isExpended) {
             Column(
-                Modifier.weight(1f),
+                Modifier
+                    .background(MaterialTheme.colorScheme.secondary)
+                    .padding(45.dp, 15.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(R.drawable.humidity_icon),
-                    contentDescription = null,
-                    Modifier.size(32.dp)
-                )
-
                 Text(
-                    "Humidité",
+                    "Maintenant",
+                    Modifier
+                        .padding(top = 5.dp, start = 10.dp)
+                        .alpha(0.8f),
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.humidity_icon),
+                        contentDescription = null,
+                        Modifier.size(32.dp)
+                    )
 
-                Text(
-                    "${humidity.toInt()}%",
-                    color = MaterialTheme.colorScheme.onSurface
+                    Text(
+                        "Humidité",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        "${humidity.toInt()}%",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+
+                HorizontalDivider(
+                    modifier = Modifier
+                        .width(100.dp)
+                        .alpha(0.5f),
+                    thickness = 2.dp,
+                    color = MaterialTheme.colorScheme.tertiary
                 )
+
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.wind_icon),
+                        contentDescription = null,
+                        Modifier.size(32.dp)
+                    )
+
+                    Text(
+                        "Vent",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        windSpeed.toInt().toString() + "km/h",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+
+                HorizontalDivider(
+                    modifier = Modifier
+                        .width(70.dp)
+                        .alpha(0.5f),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.feelslike_icon),
+                        contentDescription = null,
+                        Modifier.size(32.dp)
+                    )
+
+                    Text(
+                        "Ressenti",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        apparentTempature.toInt().toString() + "°C",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
-
-            VerticalDivider(
-                modifier = Modifier
-                    .height(70.dp)
-                    .alpha(0.5f),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.tertiary
+        } else {
+            Text(
+                "Maintenant",
+                Modifier
+                    .padding(top = 5.dp, start = 10.dp)
+                    .alpha(0.8f),
+                color = MaterialTheme.colorScheme.onSurface
             )
-
-            Column(
-                Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Row(
+                Modifier
+                    .background(MaterialTheme.colorScheme.secondary)
+                    .padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(
-                    painter = painterResource(R.drawable.wind_icon),
-                    contentDescription = null,
-                    Modifier.size(32.dp)
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.humidity_icon),
+                        contentDescription = null,
+                        Modifier.size(32.dp)
+                    )
+
+                    Text(
+                        "Humidité",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        "${humidity.toInt()}%",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+
+                VerticalDivider(
+                    modifier = Modifier
+                        .height(70.dp)
+                        .alpha(0.5f),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.tertiary
                 )
 
-                Text(
-                    "Vent",
-                    color = MaterialTheme.colorScheme.onSurface
+
+
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.wind_icon),
+                        contentDescription = null,
+                        Modifier.size(32.dp)
+                    )
+
+                    Text(
+                        "Vent",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        windSpeed.toInt().toString() + "km/h",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+
+                VerticalDivider(
+                    modifier = Modifier
+                        .height(70.dp)
+                        .alpha(0.5f),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.tertiary
                 )
 
-                Text(
-                    windSpeed.toInt().toString() + "km/h",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
 
-            VerticalDivider(
-                modifier = Modifier
-                    .height(70.dp)
-                    .alpha(0.5f),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.tertiary
-            )
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.feelslike_icon),
+                        contentDescription = null,
+                        Modifier.size(32.dp)
+                    )
 
-            Column(
-                Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.feelslike_icon),
-                    contentDescription = null,
-                    Modifier.size(32.dp)
-                )
+                    Text(
+                        "Ressenti",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
-                Text(
-                    "Ressenti",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    apparentTempature.toInt().toString() + "°C",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                    Text(
+                        apparentTempature.toInt().toString() + "°C",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
     }
@@ -420,7 +567,8 @@ fun WeatherMainMenuTopBar(
                         contentColor = Color.White,
                         disabledContainerColor = Color.White,
                         disabledContentColor = Color.White
-                    )
+                    ),
+                    modifier = Modifier.testTag("back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,

@@ -23,14 +23,13 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), da
     databaseViewModel.createUser(
         User(prenom = "Zack", nom = "Pacquet Junior", profile_pic_path = "")
     )
-    val navController = rememberNavController()
 
     NavHost(
         startDestination = Screen.MAIN_MENU.name,
         navController = navController
     ) {
         composable(route = Screen.MAIN_MENU.name) {
-            WeatherMainScreen(theme, navController = navController, viewModel = viewModel)
+            WeatherMainScreen(theme, navController = navController, viewModel = viewModel, windowSize = windowSize)
         }
         composable(route = Screen.WEATHER_DAY.name) {
            WeatherForDay(theme, viewModel = viewModel, onBackClick = {navController.popBackStack()})
