@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.ViewModelProvider
 import com.example.weatherapp.composables.Navigation
 import com.example.weatherapp.composables.WeatherMainScreen
@@ -20,6 +22,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +33,7 @@ class MainActivity : ComponentActivity() {
         val userDao = database.userDAO()
         val weatherFavoritesDao = database.weatherFavoritesDAO()
         val factory = AppViewModelFactory(userDao, weatherFavoritesDao)
+
 
         val DatabaseViewModel = ViewModelProvider(
             this,
@@ -45,8 +49,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            val windowsSize = calculateWindowSizeClass(this)
+
             WeatherAppTheme(colorScheme = theme) {
-                Navigation(theme, databaseViewModel = DatabaseViewModel)
+                Navigation(theme, databaseViewModel = DatabaseViewModel, windowSize = windowsSize)
             }
         }
     }

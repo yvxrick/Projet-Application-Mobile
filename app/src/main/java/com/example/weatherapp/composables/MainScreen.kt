@@ -384,29 +384,33 @@ fun WeatherMainMenuTopBar(onSearchClick: () -> Unit, onFavorisClick: () -> Unit)
             color = MaterialTheme.colorScheme.onSurface
         )
 
-        Card(
-            modifier = Modifier
-                .testTag("favoris_button")
-                .clickable { onFavorisClick() }
-                .clip(RoundedCornerShape(16.dp))
-        ) {
-            Text(
-                "❤\uFE0F",
-                fontSize = 32.sp
-            )
-        }
-
-        Card(
+        Row(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .testTag("search_button")
-                .clickable { onSearchClick() }
-                .clip(RoundedCornerShape(16.dp))
         ) {
-            Text(
-                "🔍︎",
-                fontSize = 32.sp
-            )
+            Card(
+                modifier = Modifier
+                    .testTag("favoris_button")
+                    .clickable { onFavorisClick() }
+                    .clip(RoundedCornerShape(16.dp))
+            ) {
+                Text(
+                    "❤\uFE0F",
+                    fontSize = 32.sp
+                )
+            }
+
+            Card(
+                modifier = Modifier
+                    .testTag("search_button")
+                    .clickable { onSearchClick() }
+                    .clip(RoundedCornerShape(16.dp))
+            ) {
+                Text(
+                    "🔍︎",
+                    fontSize = 32.sp
+                )
+            }
         }
     }
 }

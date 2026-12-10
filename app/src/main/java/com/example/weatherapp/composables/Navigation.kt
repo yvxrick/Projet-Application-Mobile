@@ -2,6 +2,7 @@ package com.example.weatherapp.composables
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,7 +19,7 @@ import com.example.weatherapp.viewmodels.WeatherAppViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel, navController : NavHostController = rememberNavController()) {
+fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), databaseViewModel: DatabaseViewModel, navController : NavHostController = rememberNavController(), windowSize: WindowSizeClass) {
     databaseViewModel.createUser(
         User(prenom = "Zack", nom = "Pacquet Junior", profile_pic_path = "")
     )
@@ -35,10 +36,10 @@ fun Navigation(theme: AppTheme, viewModel: WeatherAppViewModel = viewModel(), da
            WeatherForDay(theme, viewModel = viewModel, onBackClick = {navController.popBackStack()})
         }
         composable(route = Screen.SEARCH.name) {
-            SearchScreen(viewModel, navController = navController, databaseViewModel = databaseViewModel)
+            SearchScreen(viewModel, navController = navController, databaseViewModel = databaseViewModel, windowSize = windowSize)
         }
         composable(route = Screen.FAVORIS.name) {
-            FavorisScreen(viewModel = viewModel, navController = navController, databaseViewModel = databaseViewModel)
+            FavorisScreen(viewModel = viewModel, navController = navController, databaseViewModel = databaseViewModel, windowSize = windowSize)
         }
     }
 }

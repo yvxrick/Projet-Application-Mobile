@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
@@ -43,6 +45,8 @@ import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -55,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,7 +86,8 @@ fun SearchScreen(
     viewModel: WeatherAppViewModel,
     geocodingAppViewModel: GeocodingAppViewModel = viewModel(),
     navController: NavController,
-    databaseViewModel: DatabaseViewModel
+    databaseViewModel: DatabaseViewModel,
+    windowSize: WindowSizeClass
 ) {
     val onClick = { navController.navigate(Screen.MAIN_MENU.name) }
     val geocodingUiState by geocodingAppViewModel.items.collectAsState()
@@ -93,6 +100,7 @@ fun SearchScreen(
             viewModel,
             geocodingUiState,
             onClick,
+            windowSize,
             Modifier.padding(innerPadding),
             databaseViewModel
         )
@@ -130,19 +138,22 @@ fun TopSearchBar(
                 modifier = Modifier.size(24.dp)
             )
         }
-
+        val controllerKeyboard = LocalSoftwareKeyboardController.current
+        val focus = LocalFocusManager.current
         SearchBar(
             inputField = {
                 SearchBarDefaults.InputField(
                     query = geocodingUiState.strRechercher,
                     onQueryChange = { nouvelleRecherche ->
                         coroutine.launch {
-                            geocodingAppViewModel.rechercher(nouvelleRecherche)
+                            geocodingAppViewModel.rechercher(nouvelleRecherche, 4)
                         }
                     },
                     onSearch = { stringDeRecherche ->
                         coroutine.launch {
-                            geocodingAppViewModel.rechercher(stringDeRecherche)
+                            geocodingAppViewModel.rechercher(stringDeRecherche, 4)
+                            controllerKeyboard?.hide() // cache le keyboard
+                            focus.clearFocus() // enleve le focus de la barre de recherche
                         }
                     },
                     expanded = false,
@@ -170,13 +181,17 @@ fun LazyColumnGeocoding(
     viewModel: WeatherAppViewModel,
     geocodingUiState: GeocodingResponse?,
     onClick: () -> Unit,
+    windowSize: WindowSizeClass,
     modifier: Modifier,
     databaseViewModel: DatabaseViewModel
 ) {
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = if (windowSize.widthSizeClass > WindowWidthSizeClass.Medium) GridCells.Fixed(2) else GridCells.Fixed(1)
+        ,
         modifier = modifier
             .fillMaxSize()
             .padding(5.dp)
+
     ) {
         items(geocodingUiState?.results ?: listOf()) { ville ->
             CardVilles(
