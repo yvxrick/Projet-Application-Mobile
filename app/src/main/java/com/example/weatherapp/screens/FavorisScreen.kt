@@ -67,13 +67,31 @@ fun FavorisScreen(
     navController: NavController,
     windowSize: WindowSizeClass
 ) {
-    val onClick = { navController.navigate(Screen.MAIN_MENU.name)}
-    val favoris = databaseViewModel?.getVillesFavoritesUser(1)?.collectAsStateWithLifecycle(initialValue = emptyList())
+    val user by databaseViewModel!!.user.collectAsStateWithLifecycle()
+    val onClick = { navController.navigate(Screen.MAIN_MENU.name) }
+    val favoris = databaseViewModel.getVillesFavoritesUser(user.id).collectAsStateWithLifecycle(initialValue = emptyList())
     Scaffold(
-        topBar = { WeatherMainMenuTopBar({ navController.navigate(Screen.SEARCH.name)},
-            { navController.navigate(Screen.FAVORIS.name)}, renderBackButton = true, {navController.popBackStack()}) }
+        topBar = {
+            WeatherMainMenuTopBar(
+                { navController.navigate(Screen.SEARCH.name) },
+                { navController.navigate(Screen.FAVORIS.name) },
+                renderBackButton = true,
+                { navController.popBackStack() },
+                {
+                    navController.navigate(
+                        Screen.PROFILE.name
+                    )
+                })
+        }
     ) { innerPadding ->
-        LazyGridFavoris(viewModel, villesFavorites = favoris?.value ?: emptyList(), databaseViewModel, onClick, windowSize, Modifier.padding(innerPadding))
+        LazyGridFavoris(
+            viewModel,
+            villesFavorites = favoris.value,
+            databaseViewModel,
+            onClick,
+            windowSize,
+            Modifier.padding(innerPadding)
+        )
     }
 }
 
@@ -87,8 +105,9 @@ fun LazyGridFavoris(
     modifier: Modifier
 ) {
     LazyVerticalGrid(
-        columns = if (windowSize.widthSizeClass > WindowWidthSizeClass.Medium && villesFavorites?.count() != 0) GridCells.Fixed(2) else GridCells.Fixed(1)
-        ,
+        columns = if (windowSize.widthSizeClass > WindowWidthSizeClass.Medium && villesFavorites?.count() != 0) GridCells.Fixed(
+            2
+        ) else GridCells.Fixed(1),
         modifier = modifier
             .fillMaxSize()
             .padding(5.dp)
@@ -110,8 +129,7 @@ fun LazyGridFavoris(
                     )
                 }
             }
-        }
-        else {
+        } else {
             items(villesFavorites ?: listOf()) { ville ->
                 CardVilleFavorite(viewModel, onClick, ville.geocoding, databaseViewModel)
             }
@@ -136,7 +154,8 @@ fun CardVilleFavorite(
 
     coroutine.launch {
         isLoading = true
-        isFavorited = databaseViewModel?.isFavorited(ville) != null && databaseViewModel?.isFavorited(ville) == true
+        isFavorited =
+            databaseViewModel?.isFavorited(ville) != null && databaseViewModel?.isFavorited(ville) == true
         isLoading = false
     }
     Card(

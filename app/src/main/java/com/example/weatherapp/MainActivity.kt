@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import com.example.weatherapp.composables.Navigation
 import com.example.weatherapp.composables.WeatherMainScreen
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
         val factory = AppViewModelFactory(userDao, weatherFavoritesDao)
 
 
-        val DatabaseViewModel = ViewModelProvider(
+        val databaseViewModel = ViewModelProvider(
             this,
             factory
         )[DatabaseViewModel::class.java]
@@ -47,11 +48,14 @@ class MainActivity : ComponentActivity() {
             in 15..17 -> {theme = AppTheme.AFTERNOON}
             else -> {theme = AppTheme.NIGHT}
         }
+        theme = AppTheme.NIGHT
         setContent {
             val windowsSize = calculateWindowSizeClass(this)
+            val context = LocalContext.current
+            databaseViewModel.setLastUserUsed(context)
 
             WeatherAppTheme(colorScheme = theme) {
-                Navigation(theme, databaseViewModel = DatabaseViewModel, windowSize = windowsSize)
+                Navigation(theme, databaseViewModel = databaseViewModel, windowSize = windowsSize)
             }
         }
     }
