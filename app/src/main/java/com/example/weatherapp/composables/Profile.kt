@@ -1,9 +1,11 @@
 package com.example.weatherapp.composables
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,21 +16,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,14 +51,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import coil.compose.rememberAsyncImagePainter
 import com.example.weatherapp.R
 import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.models.User
 import com.example.weatherapp.viewmodels.DatabaseViewModel
 import kotlinx.coroutines.launch
+import java.io.File
 
 
 @SuppressLint("CoroutineCreationDuringComposition")
@@ -60,12 +72,16 @@ fun ProfileScreenCreate(
     databaseViewModel: DatabaseViewModel,
     theme: AppTheme,
     navController: NavController,
+    showNotification: (String) -> Unit
 ) {
     val coroutine = rememberCoroutineScope()
-    var latestUserID by remember { mutableStateOf(0) }
+    var latestUserID by remember { mutableIntStateOf(0) }
+
+    var userHasAccounts by remember { mutableStateOf(false) }
 
     coroutine.launch {
         latestUserID = databaseViewModel.getMaxID()
+        userHasAccounts = databaseViewModel.userHasAnAccount()
     }
 
     var prenom by remember { mutableStateOf("") }
@@ -93,21 +109,27 @@ fun ProfileScreenCreate(
             .paint(painter = painterResource(backgroundImage), contentScale = ContentScale.Crop)
             .background(Color.Black.copy(alpha = 0.4f))
             .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(Modifier.height(20.dp))
         // Top bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBackClick) {
+            IconButton(onClick = onBackClick, colors = IconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+                disabledContainerColor = Color.Black,
+                disabledContentColor = Color.Black
+            )) {
                 Icon(Icons.Default.ArrowBack, "Retour")
             }
-
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
-                "Mon profil",
+                "Créer un profile",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = Color.White
             )
         }
 
@@ -119,8 +141,7 @@ fun ProfileScreenCreate(
                 .border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(15.dp))
                 .clip(RoundedCornerShape(15.dp))
                 .background(MaterialTheme.colorScheme.secondary)
-                .padding(15.dp)
-                ,
+                .padding(15.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -138,7 +159,7 @@ fun ProfileScreenCreate(
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
 
-                    },
+                        },
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -192,7 +213,10 @@ fun ProfileScreenCreate(
                     )
 
                     databaseViewModel.createUser(user)
-                    databaseViewModel.writeLastUserUsed(context,user)
+                    databaseViewModel.writeLastUserUsed(context, user)
+                    showNotification("Votre profile a été crée")
+
+
                     navController.navigate(Screen.PROFILE.name)
                 },
                 modifier = Modifier
@@ -205,10 +229,13 @@ fun ProfileScreenCreate(
                 Icon(Icons.Default.Check, null)
             }
         }
+        if (userHasAccounts) {
+            Column(Modifier.align(Alignment.End)) {
+                ClickableLink({ navController.navigate(Screen.ALL_PROFILES.name) }, "Mes comptes")
+            }
+        }
     }
 }
-
-
 
 
 @Composable
@@ -216,17 +243,23 @@ fun ProfileScreen(
     onBackClick: () -> Unit,
     databaseViewModel: DatabaseViewModel,
     theme: AppTheme,
-    navController: NavController
+    navController: NavController,
+    showNotification: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val user by databaseViewModel.user.collectAsStateWithLifecycle()
+    val coroutine = rememberCoroutineScope()
 
-    var prenom by remember(user?.id) {
-        mutableStateOf(user?.prenom ?: "")
+    var prenom by remember(user.id) {
+        mutableStateOf(user.prenom)
     }
+    val prenomOld = user.prenom
 
-    var nom by remember(user?.id) {
-        mutableStateOf(user?.nom ?: "")
+
+    var nom by remember(user.id) {
+        mutableStateOf(user.nom)
     }
+    val nomOld = user.nom
 
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -247,20 +280,26 @@ fun ProfileScreen(
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
+        Spacer(Modifier.height(20.dp))
         // Top bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBackClick) {
+            IconButton(onClick = onBackClick, colors = IconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+                disabledContainerColor = Color.Black,
+                disabledContentColor = Color.Black
+            )) {
                 Icon(Icons.Default.ArrowBack, "Retour")
             }
-
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 "Mon profil",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = Color.White
             )
         }
 
@@ -300,13 +339,7 @@ fun ProfileScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            Text(
-                "Mon profil",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (theme == AppTheme.NIGHT)
-                    Color.White else Color.Black
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
 
             Spacer(Modifier.height(35.dp))
 
@@ -334,15 +367,18 @@ fun ProfileScreen(
 
             Button(
                 onClick = {
+                    val userUpdated = User(user.id, prenom, nom, user.profile_pic_path)
                     keyboardController?.hide()
-
+                    coroutine.launch {
+                        databaseViewModel.updateUser(userUpdated)
+                    }
+                    showNotification("Votre profil a été mis a jour")
 
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(55.dp),
-                enabled = prenom.isNotBlank() &&
-                        nom.isNotBlank()
+                enabled = prenomOld != prenom && nom.isNotBlank() && prenom.isNotBlank() || nomOld != nom && nom.isNotBlank() && prenom.isNotBlank()
 
             ) {
                 Text("Enregistrer les modifications")
@@ -350,6 +386,186 @@ fun ProfileScreen(
                 Icon(Icons.Default.Check, null)
             }
         }
+        Column(Modifier
+            .align(Alignment.End)
+            .padding(top = 5.dp)) {
+            ClickableLink(
+                {
+                    databaseViewModel.signOutUser(context);
+                    showNotification("Vous êtes maintenant déconnecté")
+                    navController.navigate(Screen.PROFILE.name)
+                },
+                "Me déconnecter"
+            )
+            ClickableLink(
+                {
+                    coroutine.launch {
+                        databaseViewModel.deleteUser(user, context)
+                    }
+                    showNotification("Le profil de ${user.prenom} a été supprimé")
+                    navController.navigate(Screen.MAIN_MENU.name)
+                },
+                "Supprimer mon profil"
+            )
+        }
     }
 }
+
+
+@Composable
+fun AllProfilesScreen(
+    onBackClick: () -> Unit,
+    databaseViewModel: DatabaseViewModel,
+    theme: AppTheme,
+    userAccountsList: List<User>,
+    navController: NavController,
+    showNotification: (String) -> Unit
+) {
+    val backgroundImage = when (theme) {
+        AppTheme.DAY -> R.drawable.background_image_day
+        AppTheme.AFTERNOON -> R.drawable.background_image_afternoon
+        else -> R.drawable.background_image_night
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .paint(
+                painter = painterResource(backgroundImage),
+                contentScale = ContentScale.Crop
+            )
+            .background(Color.Black.copy(alpha = 0.4f))
+            .padding(20.dp)
+    ) {
+
+        Spacer(Modifier.height(20.dp))
+        // Top bar
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBackClick, colors = IconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+                disabledContainerColor = Color.Black,
+                disabledContentColor = Color.Black
+            )) {
+                Icon(Icons.Default.ArrowBack, "Retour")
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                "Tous les profils",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+
+        Spacer(Modifier.height(25.dp))
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(15.dp)
+        ) {
+            items(userAccountsList) { user ->
+                UserCard(
+                    user = user,
+                    theme = theme,
+                    databaseViewModel,
+                    navController,
+                    showNotification
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+fun ClickableLink(onClick: () -> Unit, text: String) {
+    Text(
+        text,
+        Modifier.clickable {
+            onClick()
+        },
+        color = MaterialTheme.colorScheme.tertiary,
+        textDecoration = TextDecoration.Underline,
+        textAlign = TextAlign.End
+    )
+}
+
+
+@Composable
+fun UserCard(user: User, theme: AppTheme, databaseViewModel: DatabaseViewModel, navController: NavController, showNotification: (String) -> Unit) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                databaseViewModel.setUser(user)
+                databaseViewModel.writeLastUserUsed(context, user)
+                showNotification("Vous êtes maintenant connecté avec le profil de ${user.prenom}")
+                navController.navigate(Screen.MAIN_MENU.name)
+            }
+            .border(
+                2.dp,
+                Color.White.copy(alpha = 0.8f),
+                RoundedCornerShape(15.dp)
+            )
+            .clip(RoundedCornerShape(15.dp))
+            .background(MaterialTheme.colorScheme.secondary)
+            .padding(15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        // Profile picture
+        Box(
+            modifier = Modifier
+                .size(75.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            val imageFile = File(user.profile_pic_path)
+
+            if (imageFile.exists() && user.profile_pic_path.isNotBlank()) {
+                Image(
+                    painter = rememberAsyncImagePainter(imageFile),
+                    contentDescription = "Photo de profil",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    modifier = Modifier.size(45.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        Spacer(Modifier.width(15.dp))
+
+        // User information
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                "${user.prenom} ${user.nom}",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (theme == AppTheme.NIGHT)
+                    Color.White else Color.Black
+            )
+
+            Spacer(Modifier.height(5.dp))
+
+            Text(
+                "ID : ${user.id}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.7f)
+            )
+        }
+    }
+}
+
 

@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         val factory = AppViewModelFactory(userDao, weatherFavoritesDao)
 
 
-        val DatabaseViewModel = ViewModelProvider(
+        val databaseViewModel = ViewModelProvider(
             this,
             factory
         )[DatabaseViewModel::class.java]
@@ -48,12 +48,14 @@ class MainActivity : ComponentActivity() {
             in 15..17 -> {theme = AppTheme.AFTERNOON}
             else -> {theme = AppTheme.NIGHT}
         }
-        theme = AppTheme.AFTERNOON
+        theme = AppTheme.NIGHT
         setContent {
             val windowsSize = calculateWindowSizeClass(this)
             val context = LocalContext.current
+            databaseViewModel.setLastUserUsed(context)
+
             WeatherAppTheme(colorScheme = theme) {
-                Navigation(theme, databaseViewModel = DatabaseViewModel, windowSize = windowsSize)
+                Navigation(theme, databaseViewModel = databaseViewModel, windowSize = windowsSize)
             }
         }
     }

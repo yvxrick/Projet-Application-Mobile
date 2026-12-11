@@ -61,20 +61,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.weatherapp.R
 import com.example.weatherapp.api.GeocodingResponse
 import com.example.weatherapp.api.GeocodingResults
 import com.example.weatherapp.composables.Screen
+import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.viewmodels.DatabaseViewModel
 import com.example.weatherapp.viewmodels.GeocodingAppViewModel
 import com.example.weatherapp.viewmodels.WeatherAppViewModel
@@ -90,21 +96,54 @@ fun SearchScreen(
     geocodingAppViewModel: GeocodingAppViewModel = viewModel(),
     navController: NavController,
     databaseViewModel: DatabaseViewModel,
-    windowSize: WindowSizeClass
+    windowSize: WindowSizeClass,
+    theme: AppTheme
 ) {
-    val onClick = { navController.navigate(Screen.MAIN_MENU.name) }
+    val onClick = {
+        navController.navigate(Screen.MAIN_MENU.name)
+    }
+
     val geocodingUiState by geocodingAppViewModel.items.collectAsState()
 
+    val backgroundImage = when (theme) {
+        AppTheme.DAY -> {
+            R.drawable.background_image_day
+        }
+
+        AppTheme.AFTERNOON -> {
+            R.drawable.background_image_afternoon
+        }
+
+        else -> {
+            R.drawable.background_image_night
+        }
+    }
+
     Scaffold(
-        modifier = Modifier.fillMaxWidth(),
-        topBar = { TopSearchBar(geocodingAppViewModel, onClick) }
+        modifier = Modifier
+            .fillMaxSize()
+            .paint(
+                painter = painterResource(backgroundImage),
+                contentScale = ContentScale.Crop
+            ),
+
+        containerColor = Color.Black.copy(alpha = 0.4f),
+
+        topBar = {
+            TopSearchBar(geocodingAppViewModel, onClick)
+        }
+
     ) { innerPadding ->
+
         LazyColumnGeocoding(
             viewModel,
             geocodingUiState,
             onClick,
             windowSize,
-            Modifier.padding(innerPadding),
+            Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .background(Color.Transparent),
             databaseViewModel
         )
     }
@@ -199,6 +238,7 @@ fun LazyColumnGeocoding(
     modifier: Modifier,
     databaseViewModel: DatabaseViewModel
 ) {
+
     LazyVerticalGrid(
         columns = if (windowSize.widthSizeClass > WindowWidthSizeClass.Medium) GridCells.Fixed(2) else GridCells.Fixed(1)
         ,
@@ -229,6 +269,7 @@ fun CardVilles(
     onFavoriteClick: () -> Unit = {},
     databaseViewModel: DatabaseViewModel
 ) {
+    val user by databaseViewModel.user.collectAsStateWithLifecycle()
     var isFavorited by remember { mutableStateOf(false) }
     var isLoading = true
     val coroutine = rememberCoroutineScope()
@@ -315,6 +356,7 @@ fun CardVilles(
             }
             // Favorite button
             IconButton(
+                enabled = user.id != -999, // Bouton actif seulement si l'utilisateur a un profil
                 onClick = {
                     if (!isFavorited) {
                         onFavoriteClick();

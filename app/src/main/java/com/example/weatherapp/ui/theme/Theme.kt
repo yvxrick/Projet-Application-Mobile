@@ -58,7 +58,7 @@ private val NightColorScheme = darkColorScheme(
 
 @Composable
 fun WeatherAppTheme(
-    colorScheme: AppTheme = AppTheme.AFTERNOON,
+    colorScheme: AppTheme,
     content: @Composable () -> Unit
 ) {
     val colors = when (colorScheme) {
