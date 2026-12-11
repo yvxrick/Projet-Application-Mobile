@@ -24,7 +24,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,7 +112,7 @@ fun WeatherMainScreen(
                         { navController.navigate(Screen.SEARCH.name) },
                         { navController.navigate(Screen.FAVORIS.name) },
                         renderBackButton = false,
-                        { navController.popBackStack() })
+                        { navController.popBackStack() }, {navController.navigate(Screen.PROFILE.name)})
                 }
             ) { pd ->
                 Column(
@@ -547,7 +550,8 @@ fun WeatherMainMenuTopBar(
     onSearchClick: () -> Unit,
     onFavorisClick: () -> Unit,
     renderBackButton: Boolean,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onProfileClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -556,11 +560,12 @@ fun WeatherMainMenuTopBar(
             .padding(top = 40.dp, end = 10.dp)
             .height(50.dp)
     ) {
-        if (renderBackButton) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-            ) {
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+        ) {
+            if (renderBackButton) {
                 IconButton(
                     onClick = onBackClick, colors = IconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -573,6 +578,20 @@ fun WeatherMainMenuTopBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back"
+                    )
+                }
+            }
+            else {
+                Spacer(Modifier.width(10.dp))
+                IconButton(onClick = {onProfileClick()}, colors = IconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    disabledContentColor = Color.White
+                )) {
+                    Icon(
+                        imageVector = Icons.Default.AccountCircle,
+                        contentDescription = null
                     )
                 }
             }

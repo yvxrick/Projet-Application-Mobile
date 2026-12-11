@@ -17,8 +17,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface UserDao {
     @Query("SELECT * FROM user WHERE id = :id")
-    fun getUser(id: Int): Flow<User>
+    fun getUser(id: Int): Flow<User?>
 
+    @Query("SELECT COUNT(*) FROM user")
+    fun getNumberOfUserAccounts(): Flow<Int?>
+
+    @Query("SELECT MAX(id) FROM user")
+    fun getLatestUserID(): Flow<Int?>
+
+    @Query("SELECT * FROM user")
+    fun getAllUsers(): Flow<List<User>>
     @Insert
     suspend fun addUser(user: User)
 
