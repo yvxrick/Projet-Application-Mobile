@@ -1,6 +1,11 @@
 package com.example.weatherapp.composables
 
 import android.annotation.SuppressLint
+import android.net.Uri
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
@@ -54,16 +59,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.compose.rememberAsyncImagePainter
 import com.example.weatherapp.R
 import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.models.User
 import com.example.weatherapp.viewmodels.DatabaseViewModel
 import kotlinx.coroutines.launch
 import java.io.File
-
+import coil.compose.rememberAsyncImagePainter
 
 @SuppressLint("CoroutineCreationDuringComposition")
 @Composable
@@ -250,11 +255,46 @@ fun ProfileScreen(
     val user by databaseViewModel.user.collectAsStateWithLifecycle()
     val coroutine = rememberCoroutineScope()
 
+    // Section pour obtenir l'image que l'utilisateur choisi
+    // L'emplacement de l'image (URI)
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+
+    imageUri = user.profile_pic_path.toUri()
+
+    // Activity pour le choix d'une image. Quand l'utilisateur choisit une image,
+    // l'image de l'utilisateur est mis sur l'appareil et est appliqué sur la BD
+    val pickMedia = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            imageUri = uri
+
+            val userUpdated = User(
+                user.id,
+                user.prenom,
+                user.nom,
+                uri.toString()
+            )
+
+            coroutine.launch {
+                databaseViewModel.updateUserProfileImg(
+                    context,
+                    uri,
+                )
+            }
+        }
+    }
+
+
+    // Le image painter
+    val img = rememberAsyncImagePainter(
+        model = imageUri,
+    )
+
     var prenom by remember(user.id) {
         mutableStateOf(user.prenom)
     }
     val prenomOld = user.prenom
-
 
     var nom by remember(user.id) {
         mutableStateOf(user.nom)
@@ -322,7 +362,18 @@ fun ProfileScreen(
                 Modifier
                     .size(110.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .clickable {
+                        pickMedia.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+
+                        // TODO: Change profile picture
+                    }
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .paint(
+                        img,
+                        contentScale = ContentScale.Crop
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -330,13 +381,10 @@ fun ProfileScreen(
                     contentDescription = "Modifier la photo",
                     modifier = Modifier
                         .size(65.dp)
-                        .clickable {
-                            // TODO: Change profile picture
-                        },
+                        .alpha(if (user.profile_pic_path.isNotBlank()) 0f else 1f),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
-
             Spacer(Modifier.height(20.dp))
 
             HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
@@ -409,6 +457,8 @@ fun ProfileScreen(
             )
         }
     }
+
+
 }
 
 

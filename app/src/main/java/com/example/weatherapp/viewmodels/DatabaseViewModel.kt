@@ -1,11 +1,8 @@
 package com.example.weatherapp.viewmodels
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.text.BoringLayout
+import android.net.Uri
 import android.util.Log
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.weatherapp.api.GeocodingResults
@@ -15,14 +12,13 @@ import com.example.weatherapp.models.User
 import com.example.weatherapp.models.WeatherFavorites
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileWriter
+import java.util.UUID
 
 class DatabaseViewModel(
     private val userDao: UserDao,
@@ -67,7 +63,24 @@ class DatabaseViewModel(
             )
         }
     }
+    suspend fun updateUserProfileImg(context: Context, uri: Uri?) {
+        val imgDir = File(context.filesDir, "saved_images").apply { mkdirs() }
+        val imgFile = File(imgDir, "${UUID.randomUUID()}.png")
 
+        context.contentResolver.openInputStream(uri!!)?.use {inputStream ->
+            imgFile.outputStream().use {outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+            imgFile
+        }
+
+        _user.update { currentUser ->
+            currentUser.copy(
+                profile_pic_path = imgFile.absolutePath
+            )
+        }
+        userDao.updateUser(user.value)
+    }
     suspend fun updateUser(user: User) {
         userDao.updateUser(user)
 
