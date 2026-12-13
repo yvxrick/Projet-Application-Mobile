@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileWriter
+import java.time.LocalTime
 import java.util.UUID
 
 class DatabaseViewModel(
@@ -31,6 +32,8 @@ class DatabaseViewModel(
     private val _user = MutableStateFlow(User(-999, "", "", ""))
     val user = _user.asStateFlow()
 
+    private val _userLoaded = MutableStateFlow(false)
+    val userLoaded = _userLoaded.asStateFlow()
 
     fun createUser(user: User) {
         viewModelScope.launch {
@@ -59,14 +62,21 @@ class DatabaseViewModel(
                 id = user.id,
                 nom = user.nom,
                 prenom = user.prenom,
-                profile_pic_path = user.profile_pic_path
+                profile_pic_path = user.profile_pic_path,
+                last_location = user.last_location
             )
         }
     }
+
+    // Insère la photo de profil d'un utilisateur.
+    // Si le dossier n'existe pas, il est créer
+    // On crée le fichier .png et on prends les bytes de la URI et on les mets dans le fichier
+
     suspend fun updateUserProfileImg(context: Context, uri: Uri?) {
         val imgDir = File(context.filesDir, "saved_images").apply { mkdirs() }
-        val imgFile = File(imgDir, "${UUID.randomUUID()}.png")
+        val imgFile = File(imgDir, "${_user.value.id}.png")
 
+        // Écris les bytes dans le fichier
         context.contentResolver.openInputStream(uri!!)?.use {inputStream ->
             imgFile.outputStream().use {outputStream ->
                 inputStream.copyTo(outputStream)
@@ -81,6 +91,27 @@ class DatabaseViewModel(
         }
         userDao.updateUser(user.value)
     }
+
+
+    // Mets a jour la dernière localisation de l'utilisateur.
+    suspend fun updateUserLastLocation(user: User) {
+        _user.update { currentUser ->
+            currentUser.copy(
+                last_location = user.last_location
+            )
+        }
+        userDao.updateUserLastLocation(user)
+    }
+
+    suspend fun setUserLastLocation(weatherAppViewModel: WeatherAppViewModel) {
+        userLoaded.first { it } // Attend que l'utilisateur soit charger avant de continuer, comme un await en js
+        weatherAppViewModel.getWeather(
+            _user.value.last_location?.latitude ?: 45.50884,
+            _user.value.last_location?.longitude ?: -73.58781,
+            _user.value.last_location?.name ?: "Montréal"
+        )
+    }
+
     suspend fun updateUser(user: User) {
         userDao.updateUser(user)
 
@@ -89,7 +120,8 @@ class DatabaseViewModel(
                 id = user.id,
                 nom = user.nom,
                 prenom = user.prenom,
-                profile_pic_path = user.profile_pic_path
+                profile_pic_path = user.profile_pic_path,
+                last_location = user.last_location
             )
         }
     }
@@ -107,7 +139,7 @@ class DatabaseViewModel(
     // automatiquement connecter quand l'application commence
     fun setLastUserUsed(context: Context) {
         val file = File(context.filesDir, "lastUserUsed.txt")
-        if (!file.exists()) return
+        if (!file.exists()) {return}
         viewModelScope.launch {
             val id = file.readText().toIntOrNull() ?: return@launch
             val user = userDao.getUser(id).first()
@@ -117,11 +149,15 @@ class DatabaseViewModel(
                         id = user.id,
                         nom = user.nom,
                         prenom = user.prenom,
-                        profile_pic_path = user.profile_pic_path
+                        profile_pic_path = user.profile_pic_path,
+                        last_location = user.last_location
                     )
                 }
+                _userLoaded.value = true
             }
+            _userLoaded.value = true;
         }
+
     }
 
     suspend fun userHasAnAccount(): Boolean {

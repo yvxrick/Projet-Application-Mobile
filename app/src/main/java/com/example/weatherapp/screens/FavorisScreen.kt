@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,17 +45,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.weatherapp.api.GeocodingResponse
 import com.example.weatherapp.api.GeocodingResults
 import com.example.weatherapp.composables.Screen
 import com.example.weatherapp.composables.WeatherMainMenuTopBar
+import com.example.weatherapp.models.User
 import com.example.weatherapp.models.WeatherFavorites
 import com.example.weatherapp.viewmodels.DatabaseViewModel
-import com.example.weatherapp.viewmodels.GeocodingAppViewModel
 import com.example.weatherapp.viewmodels.WeatherAppViewModel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -81,7 +76,8 @@ fun FavorisScreen(
                     navController.navigate(
                         Screen.PROFILE.name
                     )
-                })
+                },
+                databaseViewModel)
         }
     ) { innerPadding ->
         LazyGridFavoris(
@@ -99,7 +95,7 @@ fun FavorisScreen(
 fun LazyGridFavoris(
     viewModel: WeatherAppViewModel,
     villesFavorites: List<WeatherFavorites>?,
-    databaseViewModel: DatabaseViewModel?,
+    databaseViewModel: DatabaseViewModel,
     onClick: () -> Unit,
     windowSize: WindowSizeClass,
     modifier: Modifier
@@ -144,19 +140,16 @@ fun CardVilleFavorite(
     viewModel: WeatherAppViewModel,
     onClick: () -> Unit,
     ville: GeocodingResults,
-    databaseViewModel: DatabaseViewModel?,
-    isFavorite: Boolean = false,
+    databaseViewModel: DatabaseViewModel,
     onFavoriteClick: () -> Unit = {}
 ) {
     val coroutine = rememberCoroutineScope()
     var isFavorited by remember { mutableStateOf(false) }
-    var isLoading = true
+    val user by databaseViewModel.user.collectAsStateWithLifecycle()
 
     coroutine.launch {
-        isLoading = true
         isFavorited =
             databaseViewModel?.isFavorited(ville) != null && databaseViewModel?.isFavorited(ville) == true
-        isLoading = false
     }
     Card(
         modifier = Modifier
@@ -169,6 +162,8 @@ fun CardVilleFavorite(
                         ville.longitude,
                         ville.name
                     )
+                    val userUpdated = User(user.id, user.prenom, user.nom, user.profile_pic_path,GeocodingResults(ville.name, ville.latitude, ville.longitude, ville.country_code, ville.timezone, ville.admin1))
+                    databaseViewModel.updateUserLastLocation(userUpdated)
                     onClick()
                 }
             },
@@ -227,7 +222,7 @@ fun CardVilleFavorite(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "View weather forecast",
+                    text = "Voir les prévisions météo",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium

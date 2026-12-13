@@ -31,6 +31,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -83,11 +84,13 @@ fun Navigation(
         }
     }
 
+
     Box(Modifier.fillMaxSize()) {
         NavHost(
             startDestination = Screen.MAIN_MENU.name,
             navController = navController,
             modifier = Modifier
+                .fillMaxSize()
                 .paint(
                     painter = painterResource(backgroundImage),
                     contentScale = ContentScale.Crop
@@ -143,13 +146,23 @@ fun Navigation(
                 }
 
             ) {
+                var loaded by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    databaseViewModel.setUserLastLocation(viewModel)
+                    loaded = true
+                }
 
-                WeatherMainScreen(
-                    theme,
-                    navController = navController,
-                    viewModel = viewModel,
-                    windowSize = windowSize
-                )
+                if (loaded) {
+                    WeatherMainScreen(
+                        theme,
+                        navController = navController,
+                        viewModel = viewModel,
+                        windowSize = windowSize,
+                        databaseViewModel = databaseViewModel
+                    )
+                } else {
+                    WeatherSkeletonScreen(theme, windowSize)
+                }
             }
 
             composable(

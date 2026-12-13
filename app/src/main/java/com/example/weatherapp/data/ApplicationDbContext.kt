@@ -2,13 +2,9 @@ package com.example.weatherapp.data
 
 import androidx.room.Dao
 import androidx.room.Delete
-import androidx.room.Entity
-import androidx.room.ForeignKey
 import androidx.room.Insert
-import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Update
-import com.example.weatherapp.api.GeocodingResponse
 import com.example.weatherapp.api.GeocodingResults
 import com.example.weatherapp.models.User
 import com.example.weatherapp.models.WeatherFavorites
@@ -35,6 +31,18 @@ interface UserDao {
 
     @Delete
     suspend fun deleteUser(user: User)
+
+
+    @Query("SELECT last_location FROM user WHERE id = :id")
+    fun getUserLastLocation(id: Int): Flow<GeocodingResults?>
+
+    @Insert
+    suspend fun insertUserLastLocation(user: User)
+
+    @Update
+    suspend fun updateUserLastLocation(user: User)
+
+
 }
 
 @Dao

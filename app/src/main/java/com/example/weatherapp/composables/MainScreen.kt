@@ -1,6 +1,9 @@
 package com.example.weatherapp.composables
 
+import android.annotation.SuppressLint
+import android.net.Uri
 import android.os.Build
+import android.provider.ContactsContract
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -42,6 +45,10 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,29 +62,38 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import coil.compose.rememberAsyncImagePainter
 import com.example.weatherapp.R
 import com.example.weatherapp.api.MeteoResponse
 import com.example.weatherapp.data.AppTheme
 import com.example.weatherapp.data.WeatherEmojisDescription
+import com.example.weatherapp.viewmodels.DatabaseViewModel
 import com.example.weatherapp.viewmodels.WeatherAppViewModel
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
+@SuppressLint("CoroutineCreationDuringComposition")
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun WeatherMainScreen(
     theme: AppTheme,
     viewModel: WeatherAppViewModel,
     navController: NavController,
-    windowSize: WindowSizeClass
+    windowSize: WindowSizeClass,
+    databaseViewModel: DatabaseViewModel
 ) {
+
     val locationName by viewModel.location.collectAsStateWithLifecycle()
     val weatherInfo by viewModel.items.collectAsStateWithLifecycle()
     val appLoading by viewModel.loading.collectAsStateWithLifecycle()
+    val coroutine = rememberCoroutineScope()
+    var lastLocationLoaded by remember { mutableStateOf(false) }
     val backgroundImage = when (theme) {
         AppTheme.DAY -> {
             R.drawable.background_image_day
@@ -91,6 +107,7 @@ fun WeatherMainScreen(
             R.drawable.background_image_night
         }
     }
+
 
     Column(
         Modifier.fillMaxSize(),
@@ -112,7 +129,8 @@ fun WeatherMainScreen(
                         { navController.navigate(Screen.SEARCH.name) },
                         { navController.navigate(Screen.FAVORIS.name) },
                         renderBackButton = false,
-                        { navController.popBackStack() }, {navController.navigate(Screen.PROFILE.name)})
+                        { navController.popBackStack() }, {navController.navigate(Screen.PROFILE.name)},
+                        databaseViewModel)
                 }
             ) { pd ->
                 Column(
@@ -552,7 +570,13 @@ fun WeatherMainMenuTopBar(
     renderBackButton: Boolean,
     onBackClick: () -> Unit,
     onProfileClick: () -> Unit,
+    databaseViewModel: DatabaseViewModel
 ) {
+    val user by databaseViewModel.user.collectAsStateWithLifecycle()
+    var imageUri by remember { mutableStateOf(if (user.profile_pic_path.isNotBlank()) user.profile_pic_path.toUri() else null) }
+    val img = rememberAsyncImagePainter(
+        model = imageUri,
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -589,10 +613,17 @@ fun WeatherMainMenuTopBar(
                     disabledContainerColor = Color.White,
                     disabledContentColor = Color.White
                 )) {
-                    Icon(
-                        imageVector = Icons.Default.AccountCircle,
-                        contentDescription = null
-                    )
+                    if (user.profile_pic_path.isNotBlank()) {
+                        Box(Modifier.paint(painter = img, contentScale = ContentScale.Crop)
+                        ){
+
+                        }
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = null
+                        )
+                    }
                 }
             }
         }

@@ -69,6 +69,7 @@ import com.example.weatherapp.viewmodels.DatabaseViewModel
 import kotlinx.coroutines.launch
 import java.io.File
 import coil.compose.rememberAsyncImagePainter
+import coil.request.ImageRequest
 
 @SuppressLint("CoroutineCreationDuringComposition")
 @Composable
@@ -79,6 +80,7 @@ fun ProfileScreenCreate(
     navController: NavController,
     showNotification: (String) -> Unit
 ) {
+    val user by databaseViewModel.user.collectAsStateWithLifecycle()
     val coroutine = rememberCoroutineScope()
     var latestUserID by remember { mutableIntStateOf(0) }
 
@@ -107,6 +109,20 @@ fun ProfileScreenCreate(
             R.drawable.background_image_night
         }
     }
+
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    val pickMedia = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            imageUri = uri
+
+        }
+    }
+
+    val img = rememberAsyncImagePainter(
+        model = imageUri,
+    )
 
     Column(
         modifier = Modifier
@@ -153,7 +169,11 @@ fun ProfileScreenCreate(
                 Modifier
                     .size(110.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .paint(
+                        img,
+                        contentScale = ContentScale.Crop
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -163,8 +183,11 @@ fun ProfileScreenCreate(
                         .size(65.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
-
-                        },
+                            pickMedia.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                        .alpha(if (imageUri != null) 0f else 1f),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -214,14 +237,19 @@ fun ProfileScreenCreate(
                         id = latestUserID + 1,
                         prenom = prenom.trim(),
                         nom = nom.trim(),
-                        profile_pic_path = ""
+                        profile_pic_path = imageUri.toString()
                     )
 
                     databaseViewModel.createUser(user)
                     databaseViewModel.writeLastUserUsed(context, user)
                     showNotification("Votre profile a été crée")
 
-
+                    coroutine.launch {
+                        databaseViewModel.updateUserProfileImg(
+                            context,
+                            imageUri,
+                        )
+                    }
                     navController.navigate(Screen.PROFILE.name)
                 },
                 modifier = Modifier
@@ -268,14 +296,6 @@ fun ProfileScreen(
     ) { uri ->
         if (uri != null) {
             imageUri = uri
-
-            val userUpdated = User(
-                user.id,
-                user.prenom,
-                user.nom,
-                uri.toString()
-            )
-
             coroutine.launch {
                 databaseViewModel.updateUserProfileImg(
                     context,
@@ -288,7 +308,11 @@ fun ProfileScreen(
 
     // Le image painter
     val img = rememberAsyncImagePainter(
-        model = imageUri,
+        model = ImageRequest.Builder(context)
+            .data(imageUri)
+            .memoryCacheKey(imageUri.toString() + System.currentTimeMillis())
+            .diskCacheKey(imageUri.toString() + System.currentTimeMillis())
+            .build()
     )
 
     var prenom by remember(user.id) {
@@ -366,8 +390,6 @@ fun ProfileScreen(
                         pickMedia.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-
-                        // TODO: Change profile picture
                     }
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .paint(
@@ -415,7 +437,7 @@ fun ProfileScreen(
 
             Button(
                 onClick = {
-                    val userUpdated = User(user.id, prenom, nom, user.profile_pic_path)
+                    val userUpdated = User(user.id, prenom, nom, user.profile_pic_path, user.last_location)
                     keyboardController?.hide()
                     coroutine.launch {
                         databaseViewModel.updateUser(userUpdated)
