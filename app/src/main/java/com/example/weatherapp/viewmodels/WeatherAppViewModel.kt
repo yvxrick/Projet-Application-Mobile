@@ -10,7 +10,10 @@ import com.example.weatherapp.data.WeatherEmojisDescription
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 import kotlin.collections.emptyList
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 class WeatherAppViewModel : ViewModel() {
     private val _location = MutableStateFlow("")
@@ -35,9 +38,15 @@ class WeatherAppViewModel : ViewModel() {
     private val _weatherDayIndex = MutableStateFlow(0)
     val weatherDayIndex = _weatherDayIndex.asStateFlow()
 
+    @OptIn(ExperimentalTime::class)
     suspend fun getWeather(latitude: Double = 45.50884, longitude: Double = -73.58781, location: String = "Montréal") {
+        var time = Clock.System.now().toEpochMilliseconds()
+        Log.d("weatherAPI", "Retrieving weather details for ${location}...")
         _location.value = location
         _items.value =  OpenMetoObject.api.getWeather(latitude, longitude)
+        _loading.value = false
+        time = Clock.System.now().toEpochMilliseconds() - time
+        Log.d("weatherAPI", "Time taken: $time milliseconds")
     }
 
     fun setWeatherDayListAndDate(weather: MeteoDailyItem, date: String, index: Int) {
@@ -56,10 +65,4 @@ class WeatherAppViewModel : ViewModel() {
         }
     }
 
-    init {
-        viewModelScope.launch {
-            getWeather()
-            _loading.value = false
-        }
-    }
 }

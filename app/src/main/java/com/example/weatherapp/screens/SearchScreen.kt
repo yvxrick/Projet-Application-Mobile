@@ -82,6 +82,7 @@ import com.example.weatherapp.api.GeocodingResponse
 import com.example.weatherapp.api.GeocodingResults
 import com.example.weatherapp.composables.Screen
 import com.example.weatherapp.data.AppTheme
+import com.example.weatherapp.models.User
 import com.example.weatherapp.viewmodels.DatabaseViewModel
 import com.example.weatherapp.viewmodels.GeocodingAppViewModel
 import com.example.weatherapp.viewmodels.WeatherAppViewModel
@@ -292,6 +293,8 @@ fun CardVilles(
                         ville.longitude,
                         ville.name
                     )
+                    val userUpdated = User(user.id, user.prenom, user.nom, user.profile_pic_path,GeocodingResults(ville.name, ville.latitude, ville.longitude, ville.country_code, ville.timezone, ville.admin1))
+                    databaseViewModel.updateUserLastLocation(userUpdated)
                     onClick()
                 }
             },
