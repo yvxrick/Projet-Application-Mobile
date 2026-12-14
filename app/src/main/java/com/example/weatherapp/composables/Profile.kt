@@ -245,10 +245,13 @@ fun ProfileScreenCreate(
                     showNotification("Votre profile a été crée")
 
                     coroutine.launch {
-                        databaseViewModel.updateUserProfileImg(
-                            context,
-                            imageUri,
-                        )
+                        if (user.id != -999) {
+                            databaseViewModel.updateUserProfileImg(
+                                context,
+                                imageUri,
+                            )
+                        }
+
                     }
                     navController.navigate(Screen.PROFILE.name)
                 },

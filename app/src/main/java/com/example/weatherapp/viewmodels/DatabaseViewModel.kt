@@ -77,11 +77,14 @@ class DatabaseViewModel(
         val imgFile = File(imgDir, "${_user.value.id}.png")
 
         // Écris les bytes dans le fichier
-        context.contentResolver.openInputStream(uri!!)?.use {inputStream ->
-            imgFile.outputStream().use {outputStream ->
-                inputStream.copyTo(outputStream)
-            }
-            imgFile
+        if (uri != null) {
+            context.contentResolver.openInputStream(uri)?.use {inputStream ->
+                imgFile.outputStream().use {outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+                imgFile
+        }
+
         }
 
         _user.update { currentUser ->
