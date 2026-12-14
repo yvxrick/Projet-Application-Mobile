@@ -104,7 +104,11 @@ class DatabaseViewModel(
     }
 
     suspend fun setUserLastLocation(weatherAppViewModel: WeatherAppViewModel) {
-        userLoaded.first { it } // Attend que l'utilisateur soit charger avant de continuer, comme un await en js
+        userDao.getNumberOfUserAccounts().first()?.let { it ->
+            if (it > 0)
+                userLoaded.first { it } // Attend que l'utilisateur soit charger avant de continuer, comme un await en js
+                                        // Attend que userLoaded devient true pour continuer
+        }
         weatherAppViewModel.getWeather(
             _user.value.last_location?.latitude ?: 45.50884,
             _user.value.last_location?.longitude ?: -73.58781,
